@@ -21,7 +21,15 @@ sudo grubby --update-kernel=ALL --remove-args="rhgb quiet" \
   --args="lockdown=integrity iommu.passthrough=0 intel_iommu=on amd_iommu=on sysctl.kernel.kexec_load_disabled=1"
 ```
 
-## 3. Minimalist GRUB Teması (`systemd-boot` Tarzı)
+## 3. Fedora Kimliğini `basic` Yapma (KDE Etiketini Kaldırma)
+`os-release` kimliğini `KDE Plasma Desktop Edition` yerine temel Fedora kimliğine çevirir, masaüstü `systemd` ön ayarlarını korur ve mevcut GRUB girdilerinden KDE etiketini temizler:
+```bash
+sudo dnf swap fedora-release-identity-kde fedora-release-identity-basic
+sudo dnf install -y redhat-systemd-presets-desktop
+sudo sed -i 's/ (KDE Plasma Desktop Edition)//g' /boot/loader/entries/*.conf
+```
+
+## 4. Minimalist GRUB Teması (`systemd-boot` Tarzı)
 `JetBrains Mono NL` fontunu kurup saf siyah, çerçevesiz, ortalanmış tema ve 3 sn bekleme süresi ayarlar:
 ```bash
 sudo dnf install -y jetbrains-mono-nl-fonts
@@ -35,10 +43,10 @@ desktop-color: "#000000"
 terminal-font: "JetBrains Mono NL Regular 22"
 
 + boot_menu {
-    left = 25%
-    top = 36%
-    width = 50%
-    height = 30%
+    left = 50%-330
+    top = 50%-120
+    width = 820
+    height = 300
     item_font = "JetBrains Mono NL Regular 22"
     item_color = "#777777"
     selected_item_color = "#ffffff"
@@ -70,7 +78,7 @@ grep -q '^GRUB_THEME=' /etc/default/grub && \
 sudo grub2-mkconfig -o /boot/grub2/grub.cfg
 ```
 
-## 4. Yalın `dracut` (`initramfs`)
+## 5. Yalın `dracut` (`initramfs`)
 > Şifresiz düz Btrfs kurulumu içindir (LUKS/LVM varsa `dm` ve `lvm` modüllerini çıkar).
 
 ```bash
@@ -85,13 +93,13 @@ EOF
 sudo dracut --regenerate-all --force
 ```
 
-## 5. Gereksiz Servisleri Kapatma
+## 6. Gereksiz Servisleri Kapatma
 ```bash
 sudo systemctl disable NetworkManager-wait-online.service
 sudo systemctl disable --now stratisd.service lvm2-monitor.service ModemManager.service nfs-client.target rsyslog.service
 ```
 
-## 6. `amdgpu` Erken Yükleme
+## 7. `amdgpu` Erken Yükleme
 ```bash
 sudo tee /etc/systemd/system/early-amdgpu.service << 'EOF'
 [Unit]
@@ -110,7 +118,7 @@ EOF
 sudo systemctl enable early-amdgpu.service
 ```
 
-## 7. Doğrulama (`sudo reboot` sonrası)
+## 8. Doğrulama (`sudo reboot` sonrası)
 ```bash
 systemd-analyze
 mokutil --sb-state && mokutil --list-enrolled --short
